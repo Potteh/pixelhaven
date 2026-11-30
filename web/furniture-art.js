@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const cache=new Map();
-const start='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">';
+const start='<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><filter id="depth" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.5" dy="2" stdDeviation="1.6" flood-color="#101827" flood-opacity=".32"/></filter></defs>';
 const end='</svg>';
 const shadow='<ellipse cx="64" cy="110" rx="45" ry="12" fill="#172033" opacity=".24"/>';
 const path=(d,fill,stroke='#353044',w=2)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -292,7 +292,7 @@ function art(kind){
  default:
   a+=path('M25 65 L64 42 L104 65 L64 89 Z','url(#wood)')+path('M25 65 L64 89 L64 107 L25 83 Z','#936748')+path('M64 89 L104 65 L104 83 L64 107 Z','#b6845b');
  }
- return start+gradient+a+end;
+ return start+gradient+'<g filter="url(#depth)">'+a+'</g>'+end;
 }
 
 /* Four authored facing states. Side and rear silhouettes are redrawn rather
@@ -363,7 +363,7 @@ function directionalArt(kind,rotation){
   a+=line(rear?'M23 62 L64 39 L104 62':'M31 53 L74 39 L105 66','#fff0d0',2);
  }
  if(rotation===3&&!rear)a='<g transform="translate(128 0) scale(-1 1)">'+a+'</g>';
- return start+gradient+a+end;
+ return start+gradient+'<g filter="url(#depth)">'+a+'</g>'+end;
 }
 function get(kind,rotation=0){
  const key=kind+':'+rotation;
@@ -383,6 +383,7 @@ window.drawFurniture=function(f){
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  // Each directional image is drawn upright with its own silhouette.
  ctx.translate(Math.round(p.x),Math.round(p.y));
+ ctx.filter='contrast(1.06) saturate(1.08)';
  ctx.drawImage(im,-64,-112,128,128);
  ctx.restore();
 };
