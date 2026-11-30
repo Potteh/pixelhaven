@@ -17,11 +17,38 @@ else if(/plant/.test(k)){part(g,0,.25,0,.45,.5,.45,0xb47c53);part(g,0,.85,0,.48,
 else if(/lamp/.test(k)){part(g,0,.06,0,.45,.12,.45,0x92724d);part(g,0,.65,0,.08,1.2,.08,0x92724d);part(g,0,1.2,0,.38,.25,.38,0xffdc91,sphereGeo)}
 else {part(g,0,.45,0,.78,.9,.78,c);part(g,0,.91,0,.8,.08,.8,0xc4d1dc)}
 g.rotation.y=-(Number(f.rotation)||0)*Math.PI/2;return g}
-function avatar(p){const g=new T.Group(),a=p.user.avatar||{};const skin=a.skin||'#e8ad7d',shirt=a.shirt||'#4b86e8',hair=a.hair||'#493323';
-part(g,0,1.05,0,.29,.34,.27,skin,sphereGeo);part(g,0,1.24,-.035,.30,.16,.28,hair,sphereGeo);part(g,0,.64,0,.46,.48,.27,shirt);
-g.userData.arms=[];g.userData.legs=[];for(const x of [-.29,.29]){const pivot=new T.Group();pivot.position.set(x,.86,0);g.add(pivot);part(pivot,0,-.21,0,.13,.43,.13,skin);g.userData.arms.push(pivot)}
-for(const x of [-.13,.13]){const pivot=new T.Group();pivot.position.set(x,.45,0);g.add(pivot);part(pivot,0,-.22,0,.17,.44,.19,a.pantsColor||'#425674');part(pivot,0,-.395,.07,.19,.11,.3,a.shoeColor||'#1c2535');g.userData.legs.push(pivot)}
-for(const x of [-.10,.10])part(g,x,1.09,.24,.035,.045,.025,0x282631);return g}
+function avatar(p){
+ const g=new T.Group(),a=p.user.avatar||{},skin=a.skin||'#e8ad7d',shirt=a.shirt||'#4b86e8',hair=a.hair||'#493323',pants=a.pantsColor||'#425674',shoe=a.shoeColor||'#1c2535';
+ const ell=(parent,x,y,z,w,h,d,c)=>part(parent,x,y,z,w,h,d,c,sphereGeo);
+ // Compact stylized hotel avatar with a large sculpted head.
+ ell(g,0,1.12,0,.365,.385,.32,skin);
+ for(const x of [-.35,.35])ell(g,x,1.10,0,.065,.10,.075,skin);
+ const style=a.hairstyle||'short';
+ if(style!=='bald'){
+ ell(g,0,1.34,-.045,.38,.235,.33,hair);
+ ell(g,-.22,1.28,.13,.17,.19,.22,hair);
+ if(/long|bob|pony/i.test(style)){for(const x of [-.29,.29])ell(g,x,1.04,-.13,.13,.33,.19,hair)}
+ if(/spik|mess/i.test(style))for(let i=0;i<5;i++)ell(g,(i-2)*.12,1.49+(i%2)*.05,-.03,.09,.13,.13,hair);
+ }
+ for(const x of [-.125,.125]){
+ ell(g,x,1.15,.285,.075,.093,.035,0xfff8ef);
+ ell(g,x+.012,1.15,.315,.037,.057,.018,0x302b35);
+ ell(g,x+.022,1.17,.329,.012,.014,.008,0xffffff);
+ ell(g,x,1.265,.276,.085,.021,.023,hair);
+ }
+ ell(g,0,1.065,.32,.047,.055,.048,skin);
+ ell(g,0,.995,.286,.075,.023,.025,0x814b43);
+ if(/glass/i.test(a.accessory||'')){for(const x of [-.125,.125]){const ring=new T.Mesh(new T.TorusGeometry(.09,.013,8,24),mat(0x292d39));ring.position.set(x,1.15,.335);g.add(ring)}part(g,0,1.15,.335,.09,.025,.025,0x292d39)}
+ ell(g,0,.78,0,.13,.13,.13,skin);
+ ell(g,0,.59,0,.255,.27,.155,shirt);
+ part(g,0,.43,0,.43,.13,.27,shirt);
+ if(/hood/i.test(a.outfit||''))ell(g,0,.79,-.12,.23,.12,.13,shirt);
+ if(/jacket/i.test(a.outfit||''))part(g,0,.61,.151,.045,.30,.025,0xf1e5d3);
+ g.userData.arms=[];g.userData.legs=[];
+ for(const x of [-.255,.255]){const pivot=new T.Group();pivot.position.set(x,.73,0);g.add(pivot);ell(pivot,0,-.085,0,.095,.13,.105,shirt);ell(pivot,0,-.22,0,.067,.13,.075,skin);ell(pivot,0,-.33,.015,.082,.085,.085,skin);g.userData.arms.push(pivot)}
+ for(const x of [-.115,.115]){const pivot=new T.Group();pivot.position.set(x,.40,0);g.add(pivot);ell(pivot,0,-.14,0,.103,.18,.105,pants);ell(pivot,0,-.32,.065,.116,.075,.17,shoe);part(pivot,0,-.365,.065,.20,.035,.27,0xe0ddd7);g.userData.legs.push(pivot)}
+ return g;
+}
 let key='',objects=new Map(),ground;
 function rebuild(){world.clear();objects.clear();const w=Number(room?.room_width)||10,h=Number(room?.room_height)||10;ground=part(world,(w-1)/2,-.15,(h-1)/2,w,.3,h,room?.floor_color||'#b3b8c8');for(let x=0;x<w;x++)for(let z=0;z<h;z++)part(world,x,-.025,z,.98,.05,.98,(x+z)%2?room?.floor_color||'#b3b8c8':0xa5aebc);part(world,(w-1)/2,1.4,-.55,w,2.8,.12,room?.wall_color||'#827b8f');part(world,-.55,1.4,(h-1)/2,.12,2.8,h,room?.wall_color||'#827b8f');}
 const ray=new T.Raycaster(),mouse=new T.Vector2();
