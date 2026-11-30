@@ -576,7 +576,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
    ack({ok:true}); 
   }catch(e){console.error(e);ack({error:'Could not remove guest'})}
  });
- s.on('room:join',async(id,ack=()=>{})=>{try{if(tradeBySocket.has(s.id))endTrade(liveTrades.get(tradeBySocket.get(s.id)),'Trade cancelled: player changed rooms');id=Number(id);if(!Number.isInteger(id))return ack({error:'Invalid room'});const r=await pool.query("SELECT * FROM rooms WHERE id=$1 AND (is_public OR owner_id=$2 OR EXISTS(SELECT 1 FROM room_entry_requests q WHERE q.room_id=rooms.id AND q.user_id=$2 AND q.status='approved'))",[id,s.data.user.id]);if(!active())return;if(!r.rowCount)return ack({error:'Room is locked or unavailable'});const kickKey=id+':'+s.data.user.id;const blockedUntil=roomKickTimeouts.get(kickKey)||0;if(blockedUntil>Date.now()&&r.rows[0].owner_id!==s.data.user.id)return ack({error:'The room owner removed you. Try again in '+Math.ceil((blockedUntil-Date.now())/60000)+' minutes.'});if(blockedUntil&&blockedUntil<=Date.now())roomKickTimeouts.delete(kickKey);leave(s);s.join(`room:${id}`);s.data.roomId=id;if(!occupants.has(id))occupants.set(id,new Set());occupants.get(id).add(s.id);poses.delete(s.id);const furn=(await pool.query('SELECT id,kind,x,y,rotation,stack_height,support_id FROM furniture WHERE room_id=$1 ORDER BY id',[id])).rows;if(!active()||s.data.roomId!==id)return;const occupiedTiles=furnitureBlocked(furn);const spawn=([{x:4,y:4},...Array.from({length:100},(_,i)=>({x:i%10,y:Math.floor(i/10)}))]).find(p=>!occupiedTiles.has(p.x+','+p.y))||{x:4,y:4};positions.set(s.id,spawn);const messages=(await pool.query('SELECT m.body,m.created_at,u.username FROM messages m JOIN users u ON u.id=m.user_id WHERE room_id=$1 ORDER BY m.id DESC LIMIT 30',[id])).rows.reverse();if(!active()||s.data.roomId!==id)return;ack({room:r.rows[0],furniture:furn,lights:furn.filter(f=>furnitureLightStates.has(id+':'+f.id)).map(f=>({id:f.id,enabled:furnitureLightStates.get(id+':'+f.id)})),players:occupantsFor(id),messages});s.to(`room:${id}`).emit('player:joined',{socketId:s.id,user:displayUser(s.data.user),x:spawn.x,y:spawn.y});}catch(e){console.error(e);ack({error:'Join failed'});}});
+ s.on('room:join',async(id,ack=()=>{})=>{try{if(tradeBySocket.has(s.id))endTrade(liveTrades.get(tradeBySocket.get(s.id)),'Trade cancelled: player changed rooms');id=Number(id);if(!Number.isInteger(id))return ack({error:'Invalid room'});const r=await pool.query("SELECT * FROM rooms WHERE id=$1 AND (is_public OR owner_id=$2 OR EXISTS(SELECT 1 FROM room_entry_requests q WHERE q.room_id=rooms.id AND q.user_id=$2 AND q.status='approved'))",[id,s.data.user.id]);if(!active())return;if(!r.rowCount)return ack({error:'Room is locked or unavailable'});const kickKey=id+':'+s.data.user.id;const blockedUntil=roomKickTimeouts.get(kickKey)||0;if(blockedUntil>Date.now()&&r.rows[0].owner_id!==s.data.user.id)return ack({error:'The room owner removed you. Try again in '+Math.ceil((blockedUntil-Date.now())/60000)+' minutes.'});if(blockedUntil&&blockedUntil<=Date.now())roomKickTimeouts.delete(kickKey);leave(s);s.join(`room:${id}`);s.data.roomId=id;s.data.lido=r.rows[0].owner_id==null&&r.rows[0].name==='Public Lido';if(!occupants.has(id))occupants.set(id,new Set());occupants.get(id).add(s.id);poses.delete(s.id);const furn=(await pool.query('SELECT id,kind,x,y,rotation,stack_height,support_id FROM furniture WHERE room_id=$1 ORDER BY id',[id])).rows;if(!active()||s.data.roomId!==id)return;const occupiedTiles=furnitureBlocked(furn);const spawn=([{x:4,y:4},...Array.from({length:100},(_,i)=>({x:i%10,y:Math.floor(i/10)}))]).find(p=>!occupiedTiles.has(p.x+','+p.y))||{x:4,y:4};positions.set(s.id,spawn);const messages=(await pool.query('SELECT m.body,m.created_at,u.username FROM messages m JOIN users u ON u.id=m.user_id WHERE room_id=$1 ORDER BY m.id DESC LIMIT 30',[id])).rows.reverse();if(!active()||s.data.roomId!==id)return;ack({room:r.rows[0],furniture:furn,lights:furn.filter(f=>furnitureLightStates.has(id+':'+f.id)).map(f=>({id:f.id,enabled:furnitureLightStates.get(id+':'+f.id)})),players:occupantsFor(id),messages});s.to(`room:${id}`).emit('player:joined',{socketId:s.id,user:displayUser(s.data.user),x:spawn.x,y:spawn.y});}catch(e){console.error(e);ack({error:'Join failed'});}});
  // Server-authoritative tile walking: one adjacent tile every 240 ms.
  // A new click cancels the previous route; players cannot teleport by sending coordinates.
  let walkTimer=null;
@@ -584,7 +584,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
  s.on('player:move',async({x,y}={})=>{
    const now=Date.now();if(now-lastMove<100)return;lastMove=now;
    x=Number(x);y=Number(y);
-   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>9||y>9||!s.data.roomId)return;
+   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>(s.data.lido?29:9)||y>(s.data.lido?29:9)||!s.data.roomId)return;
    stopWalking();
    if(poses.has(s.id)){poses.delete(s.id);io.to('room:'+s.data.roomId).emit('player:pose',{socketId:s.id,pose:null});}
    const roomId=s.data.roomId;
@@ -594,7 +594,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
    let blocked=new Set();
    try{
      const rows=(await pool.query('SELECT id,kind,x,y,rotation,stack_height,support_id FROM furniture WHERE room_id=$1',[roomId])).rows;
-     blocked=furnitureBlocked(rows);
+     blocked=furnitureBlocked(rows);if(s.data.lido)for(const [x,z] of [[3,2],[12,2],[24,2],[2,9],[5,15],[2,24],[12,6],[21,3],[24,3],[27,3],[2,3]])blocked.add(x+','+z);
    }catch(e){console.error('Path query failed',e);return;}
    if(s.data.roomId!==roomId)return;
    blocked.delete(current.x+','+current.y);
@@ -606,7 +606,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
      if(key===goal)break;
      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
        const nx=p.x+dx,ny=p.y+dy,k=nx+','+ny;
-       if(nx<0||ny<0||nx>9||ny>9||seen.has(k)||blocked.has(k))continue;
+       if(nx<0||ny<0||nx>(s.data.lido?29:9)||ny>(s.data.lido?29:9)||seen.has(k)||blocked.has(k))continue;
        seen.add(k);parent.set(k,key);queue.push({x:nx,y:ny});
      }
    }
