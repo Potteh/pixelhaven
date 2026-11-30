@@ -17,15 +17,28 @@ else if(/plant/.test(k)){part(g,0,.25,0,.45,.5,.45,0xb47c53);part(g,0,.85,0,.48,
 else if(/lamp/.test(k)){part(g,0,.06,0,.45,.12,.45,0x92724d);part(g,0,.65,0,.08,1.2,.08,0x92724d);part(g,0,1.2,0,.38,.25,.38,0xffdc91,sphereGeo)}
 else {part(g,0,.45,0,.78,.9,.78,c);part(g,0,.91,0,.8,.08,.8,0xc4d1dc)}
 g.rotation.y=-(Number(f.rotation)||0)*Math.PI/2;return g}
+// Contoured ring meshes with shared vertices and smooth surface normals.
+const sculptCache=new Map();
+function sculptGeometry(name,rings,shape){
+ if(sculptCache.has(name))return sculptCache.get(name);
+ const v=[],idx=[],N=40;
+ for(let j=0;j<rings.length;j++){const [y,rx,rz,offset=0]=rings[j];for(let k=0;k<N;k++){const t=k/N*Math.PI*2;const [x,z]=shape?shape(Math.cos(t),Math.sin(t),y):[Math.cos(t),Math.sin(t)];v.push(x*rx,y,z*rz+offset)}}
+ for(let j=0;j<rings.length-1;j++)for(let k=0;k<N;k++){const a=j*N+k,b=j*N+(k+1)%N,c=b+N,d=a+N;idx.push(a,d,b,b,d,c)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();sculptCache.set(name,geo);return geo;
+}
+const faceGeo=sculptGeometry('face',[[-1,.001,.001],[-.93,.30,.39],[-.79,.61,.68],[-.57,.83,.86],[-.28,.96,.97],[0,1,1],[.28,.98,.97],[.55,.90,.88],[.78,.72,.71],[.94,.40,.42],[1,.001,.001]],(x,z,y)=>[Math.sign(x)*Math.pow(Math.abs(x),.84),Math.sign(z)*Math.pow(Math.abs(z),.83)]);
+const torsoGeo=sculptGeometry('tailored-shirt',[[-1,.001,.001],[-.94,.88,.89],[-.65,.91,.96],[-.25,.88,.95],[.15,.94,1],[.55,1,.95],[.77,.86,.79],[.94,.45,.58],[1,.001,.001]]);
+const hairGeo=sculptGeometry('hair-cap',[[-1,.001,.001],[-.82,.80,.80],[-.48,1,.98],[0,1,1],[.45,.91,.92],[.78,.68,.73],[.96,.32,.40],[1,.001,.001]],(x,z,y)=>{const ripple=1+.025*Math.cos(Math.atan2(z,x)*9);return [x*ripple,z*ripple]});
+const limbGeo=sculptGeometry('limb',[[-1,.001,.001],[-.92,.65,.70],[-.65,.91,.92],[0,1,1],[.65,.94,.96],[.92,.65,.70],[1,.001,.001]]);
 function avatar(p){
  const g=new T.Group(),a=p.user.avatar||{},skin=a.skin||'#e8ad7d',shirt=a.shirt||'#4b86e8',hair=a.hair||'#493323',pants=a.pantsColor||'#425674',shoe=a.shoeColor||'#1c2535';
  const ell=(parent,x,y,z,w,h,d,c)=>part(parent,x,y,z,w,h,d,c,sphereGeo);
  // Compact stylized hotel avatar with a large sculpted head.
- ell(g,0,1.12,0,.365,.385,.32,skin);
+ part(g,0,1.12,0,.365,.385,.32,skin,faceGeo);
  for(const x of [-.35,.35])ell(g,x,1.10,0,.065,.10,.075,skin);
  const style=a.hairstyle||'short';
  if(style!=='bald'){
- ell(g,0,1.34,-.045,.38,.235,.33,hair);
+ part(g,0,1.34,-.045,.38,.235,.33,hair,hairGeo);
  ell(g,-.22,1.28,.13,.17,.19,.22,hair);
  if(/long|bob|pony/i.test(style)){for(const x of [-.29,.29])ell(g,x,1.04,-.13,.13,.33,.19,hair)}
  if(/spik|mess/i.test(style))for(let i=0;i<5;i++)ell(g,(i-2)*.12,1.49+(i%2)*.05,-.03,.09,.13,.13,hair);
@@ -40,13 +53,13 @@ function avatar(p){
  ell(g,0,.995,.286,.075,.023,.025,0x814b43);
  if(/glass/i.test(a.accessory||'')){for(const x of [-.125,.125]){const ring=new T.Mesh(new T.TorusGeometry(.09,.013,8,24),mat(0x292d39));ring.position.set(x,1.15,.335);g.add(ring)}part(g,0,1.15,.335,.09,.025,.025,0x292d39)}
  ell(g,0,.78,0,.13,.13,.13,skin);
- ell(g,0,.59,0,.255,.27,.155,shirt);
+ part(g,0,.59,0,.255,.27,.155,shirt,torsoGeo);
  part(g,0,.43,0,.43,.13,.27,shirt);
  if(/hood/i.test(a.outfit||''))ell(g,0,.79,-.12,.23,.12,.13,shirt);
  if(/jacket/i.test(a.outfit||''))part(g,0,.61,.151,.045,.30,.025,0xf1e5d3);
  g.userData.arms=[];g.userData.legs=[];
- for(const x of [-.255,.255]){const pivot=new T.Group();pivot.position.set(x,.73,0);g.add(pivot);ell(pivot,0,-.085,0,.095,.13,.105,shirt);ell(pivot,0,-.22,0,.067,.13,.075,skin);ell(pivot,0,-.33,.015,.082,.085,.085,skin);g.userData.arms.push(pivot)}
- for(const x of [-.115,.115]){const pivot=new T.Group();pivot.position.set(x,.40,0);g.add(pivot);ell(pivot,0,-.14,0,.103,.18,.105,pants);ell(pivot,0,-.32,.065,.116,.075,.17,shoe);part(pivot,0,-.365,.065,.20,.035,.27,0xe0ddd7);g.userData.legs.push(pivot)}
+ for(const x of [-.255,.255]){const pivot=new T.Group();pivot.position.set(x,.73,0);g.add(pivot);ell(pivot,0,-.085,0,.095,.13,.105,shirt);part(pivot,0,-.22,0,.067,.13,.075,skin,limbGeo);ell(pivot,0,-.33,.015,.082,.085,.085,skin);g.userData.arms.push(pivot)}
+ for(const x of [-.115,.115]){const pivot=new T.Group();pivot.position.set(x,.40,0);g.add(pivot);part(pivot,0,-.14,0,.103,.18,.105,pants,limbGeo);ell(pivot,0,-.32,.065,.116,.075,.17,shoe);part(pivot,0,-.365,.065,.20,.035,.27,0xe0ddd7);g.userData.legs.push(pivot)}
  return g;
 }
 let key='',objects=new Map(),ground;
