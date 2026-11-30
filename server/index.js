@@ -634,6 +634,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
    };
    if(path.length){walkTimer=setInterval(step,240);void step();}
  });
+ s.on('lido:dive',()=>{if(!s.data.lido||!s.data.roomId)return;const p=positions.get(s.id),now=Date.now();if(!p||Math.abs(p.x-16)+Math.abs(p.y-17)>1||now-(s.data.lastDive||0)<2000)return;s.data.lastDive=now;stopWalking();poses.delete(s.id);const next={x:16,y:20};positions.set(s.id,next);io.to('room:'+s.data.roomId).emit('player:pose',{socketId:s.id,pose:null});io.to('room:'+s.data.roomId).emit('lido:dive',{socketId:s.id,from:p,to:next});io.to('room:'+s.data.roomId).emit('player:moved',{socketId:s.id,...next});});
  s.on('disconnecting',stopWalking);
  s.on('room:join',stopWalking);
  const seatingKinds=new Set(['chair','sofa','bed','club_sofa','royal_throne','autumn_throne','christmas_sofa']);
