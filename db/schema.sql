@@ -83,3 +83,5 @@ CREATE TABLE IF NOT EXISTS catalog_purchases (id BIGSERIAL PRIMARY KEY,user_id I
 ALTER TABLE furniture ADD COLUMN IF NOT EXISTS stack_height INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE furniture ADD COLUMN IF NOT EXISTS support_id INTEGER REFERENCES furniture(id) ON DELETE RESTRICT;
 CREATE INDEX IF NOT EXISTS idx_furniture_support ON furniture(support_id);
+
+INSERT INTO rooms(name,description,is_public) SELECT 'Public Lido','Outdoor swimming pool and gardens',TRUE WHERE NOT EXISTS (SELECT 1 FROM rooms WHERE name='Public Lido' AND owner_id IS NULL);
