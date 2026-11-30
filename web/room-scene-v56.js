@@ -84,5 +84,44 @@ window.pixelRoomFloorShadow=function(f){
  const rx=wide[f.kind]||25;
  ctx.save();ctx.fillStyle='#19233045';ctx.beginPath();ctx.ellipse(p.x+6,p.y+4,rx,Math.max(6,rx*.28),-.1,0,Math.PI*2);ctx.fill();ctx.restore();
 };
-console.info('[Pixel Haven] v5.6 room materials and light engine loaded');
+
+// v6: directional material lighting, beveled architecture and contact shadows.
+const gradient=(x,y,X,Y,stops)=>{const g=ctx.createLinearGradient(x,y,X,Y);for(const [t,c] of stops)g.addColorStop(t,c);return g};
+function depthRoom(){
+ const wall=/^#[0-9a-f]{6}$/i.test(room?.wall_color||'')?room.wall_color:'#827b8f';
+ const floor=/^#[0-9a-f]{6}$/i.test(room?.floor_color||'')?room.floor_color:'#b3b8c8';
+ const tint=(c,n)=>mixRoomColor(c,n);
+ const A=floorPoint(-.5,-.5),B=floorPoint(9.5,-.5),C=floorPoint(9.5,9.5),D=floorPoint(-.5,9.5);
+ const xy=(p,z=0)=>[p.x,p.y-z];
+ const bg=ctx.createRadialGradient(500,280,40,500,280,650);bg.addColorStop(0,'#40546b');bg.addColorStop(1,'#101827');ctx.fillStyle=bg;ctx.fillRect(0,0,1000,660);
+ ctx.save();ctx.shadowColor='#080e1cbb';ctx.shadowBlur=28;ctx.shadowOffsetY=18;polygon([xy(A),xy(B),xy(C,-18),xy(D)],'#263343');ctx.restore();
+ for(const [end,lit] of [[D,true],[B,false]]){
+  polygon([xy(A,94),xy(end,94),xy(end),xy(A)],gradient(A.x,A.y-94,end.x,end.y,[[0,tint(wall,lit?.25:-.10)],[1,tint(wall,lit?-.08:-.32)]]),'#293344',2);
+  for(let i=1;i<10;i++){const t=i/10,x=A.x+(end.x-A.x)*t,y=A.y+(end.y-A.y)*t;segment(x,y-85,x,y-12,'#ffffff20',1);segment(x+2,y-85,x+2,y-12,'#10182825',2)}
+  polygon([xy(A,12),xy(end,12),xy(end),xy(A)],tint(wall,-.40),'#263343',1);
+  segment(A.x,A.y-12,end.x,end.y-12,tint(wall,.35),3);
+  polygon([xy(A,94),xy(end,94),[end.x,end.y-100],[A.x,A.y-100]],tint(wall,.40),'#344354',1);
+ }
+ polygon([xy(D),xy(C),xy(C,-17),xy(D,-17)],tint(floor,-.45),'#263343',2);
+ polygon([xy(C),xy(B),xy(B,-17),xy(C,-17)],tint(floor,-.60),'#263343',2);
+ for(let x=0;x<10;x++)for(let y=0;y<10;y++){
+  const pattern=room?.floor_pattern||'checker';
+  const n=pattern==='solid'?0:pattern==='wood'?((x*7+y*3)%5-2)*.035:((x+y)%2?.055:-.055);
+  floorPoly(x-.5,y-.5,x+.5,y+.5,tint(floor,n),'#18263828',.7);
+  if(pattern==='wood'){const p=floorPoint(x-.4,y-.23),q=floorPoint(x+.4,y-.23);segment(p.x,p.y,q.x,q.y,'#ffffff24',1)}
+ }
+ ctx.save();ctx.beginPath();[A,B,C,D].forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.clip();
+ const light=ctx.createRadialGradient(280,230,10,280,230,570);light.addColorStop(0,'#fff0ce55');light.addColorStop(.6,'#fff0ce0a');light.addColorStop(1,'#101d3840');ctx.fillStyle=light;ctx.fillRect(0,0,1000,660);
+ for(const end of [B,D]){const g=gradient(A.x,A.y,end.x,end.y,[[0,'#10182744'],[1,'#10182700']]);polygon([xy(A),xy(end),[end.x+(C.x-end.x)*.12,end.y+(C.y-end.y)*.12],[A.x+(C.x-A.x)*.12,A.y+(C.y-A.y)*.12]],g)}
+ ctx.restore();
+}
+window.drawRoom=function(){if(!room||Number(room.id)===1)return oldRoom();depthRoom()};
+window.pixelRoomFloorShadow=function(f){
+ if(!f||f.support_id||!Number.isFinite(f.x)||!Number.isFinite(f.y))return;
+ const p=tile(f.x,f.y),rx=({sofa:45,club_sofa:45,bed:48,table:35,bookshelf:34,chair:23,plant:19})[f.kind]||25;
+ ctx.save();ctx.translate(p.x+9,p.y+5);ctx.scale(1,.36);
+ const g=ctx.createRadialGradient(0,0,2,0,0,rx*1.4);g.addColorStop(0,'#10182775');g.addColorStop(.55,'#10182738');g.addColorStop(1,'#10182700');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx*1.4,0,Math.PI*2);ctx.fill();ctx.restore();
+};
+
+console.info('[Pixel Haven] v6 depth renderer loaded');
 })();
