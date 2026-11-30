@@ -634,6 +634,7 @@ io.on('connection',s=>{let lastChat=0,lastMove=0;
    };
    if(path.length){walkTimer=setInterval(step,240);void step();}
  });
+ s.on('lido:service',({kind,x}={},ack=()=>{})=>{if(!s.data.lido||!s.data.roomId)return ack({error:'Visit the Lido first'});const p=positions.get(s.id);x=Number(x);if(!p||!['booth','kiosk'].includes(kind)||(kind==='booth'?![21,24,27].includes(x):x!==2)||Math.abs(p.x-x)+Math.abs(p.y-4)>1)return ack({error:'Walk closer first'});const now=Date.now();if(now-(s.data.lastLidoService||0)<1000)return ack({error:'Please wait'});s.data.lastLidoService=now;if(kind==='booth')s.data.lidoSwim=!s.data.lidoSwim;io.to('room:'+s.data.roomId).emit('lido:look',{socketId:s.id,swim:!!s.data.lidoSwim,drinkUntil:kind==='kiosk'?now+3500:0});ack({message:kind==='booth'?(s.data.lidoSwim?'Swim outfit equipped':'Regular outfit restored'):'Enjoy your complimentary refreshment!'});});
  s.on('lido:dive',()=>{if(!s.data.lido||!s.data.roomId)return;const p=positions.get(s.id),now=Date.now();if(!p||Math.abs(p.x-16)+Math.abs(p.y-17)>1||now-(s.data.lastDive||0)<2000)return;s.data.lastDive=now;stopWalking();poses.delete(s.id);const next={x:16,y:20};positions.set(s.id,next);io.to('room:'+s.data.roomId).emit('player:pose',{socketId:s.id,pose:null});io.to('room:'+s.data.roomId).emit('lido:dive',{socketId:s.id,from:p,to:next});io.to('room:'+s.data.roomId).emit('player:moved',{socketId:s.id,...next});});
  s.on('disconnecting',stopWalking);
  s.on('room:join',stopWalking);
